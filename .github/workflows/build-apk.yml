@@ -1,11 +1,11 @@
-name: Build Endless World APK
+name: Build Endless World AI 1.1 APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'Endless_World_1_1_Source.zip'
+      - 'android/**'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -30,44 +30,22 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Extract Android source
-        run: |
-          unzip -q Endless_World_1_1_Source.zip -d source
-          test -d source/Endless_World_1_1/app
-
-      - name: Update Android target SDK for modern devices
-        working-directory: source/Endless_World_1_1
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("app/build.gradle")
-          s = p.read_text()
-          s2, n = re.subn(r'(targetSdkVersion\s+|targetSdk\s*=\s*)28\b', r'\g<1>35', s)
-          if n == 0:
-              s2, n = re.subn(r'targetSdkVersion\s*=\s*28\b', 'targetSdkVersion 35', s)
-          if n == 0:
-              raise SystemExit("Could not find target SDK 28 in app/build.gradle; refusing to build an unchanged APK")
-          p.write_text(s2)
-          print("Updated target SDK to 35 in app/build.gradle")
-          manifest = Path("app/src/main/AndroidManifest.xml")
-          if manifest.exists():
-              m = manifest.read_text()
-              m2, count = re.subn(r'(android:targetSdkVersion\s*=\s*")[0-9]+(")', r'\g<1>35\2', m)
-              if count:
-                  manifest.write_text(m2)
-                  print("Updated explicit manifest target SDK")
-          PY
-
       - name: Build debug APK
-        working-directory: source/Endless_World_1_1
+        working-directory: android
         run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify APK is not an empty placeholder
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size: $SIZE bytes"
+          test "$SIZE" -gt 100000
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Endless-World-AI-1.1-debug-apk
-          path: source/Endless_World_1_1/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
