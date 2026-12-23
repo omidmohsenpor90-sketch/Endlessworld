@@ -1,0 +1,48 @@
+name: Build Endless World APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Endless_World_1_1_Source.zip'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract Android source
+        run: |
+          unzip -q Endless_World_1_1_Source.zip -d source
+          test -d source/Endless_World_1_1/app
+
+      - name: Build debug APK
+        working-directory: source/Endless_World_1_1
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Endless-World-AI-1.1-debug-apk
+          path: source/Endless_World_1_1/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
