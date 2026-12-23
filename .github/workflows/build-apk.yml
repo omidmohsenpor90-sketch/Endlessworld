@@ -44,9 +44,9 @@ jobs:
           import re
           p = Path("app/build.gradle")
           s = p.read_text()
-          s2, n = re.subn(r'(targetSdkVersion\\s+|targetSdk\\s*=\\s*)28\\b', r'\\g<1>35', s)
+          s2, n = re.subn(r'(targetSdkVersion\s+|targetSdk\s*=\s*)28\b', r'\g<1>35', s)
           if n == 0:
-              s2, n = re.subn(r'targetSdkVersion\\s*=\\s*28\\b', 'targetSdkVersion 35', s)
+              s2, n = re.subn(r'targetSdkVersion\s*=\s*28\b', 'targetSdkVersion 35', s)
           if n == 0:
               raise SystemExit("Could not find target SDK 28 in app/build.gradle; refusing to build an unchanged APK")
           p.write_text(s2)
@@ -54,7 +54,7 @@ jobs:
           manifest = Path("app/src/main/AndroidManifest.xml")
           if manifest.exists():
               m = manifest.read_text()
-              m2, count = re.subn(r'(android:targetSdkVersion\\s*=\\s*")[0-9]+(")', r'\\g<1>35\\2', m)
+              m2, count = re.subn(r'(android:targetSdkVersion\s*=\s*")[0-9]+(")', r'\g<1>35\2', m)
               if count:
                   manifest.write_text(m2)
                   print("Updated explicit manifest target SDK")
