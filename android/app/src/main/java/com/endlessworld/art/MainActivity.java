@@ -53,8 +53,9 @@ public class MainActivity extends Activity {
         addButton(tools, "－", v -> drawingView.zoomBy(0.8f));
         addButton(tools, dark ? "روشن" : "تیره", v -> {
             dark = !dark;
-            drawingView.setDarkBackground(dark);
+            drawingView.saveNow();
             buildUi();
+            drawingView.loadIfPresent();
         });
         root.addView(tools, new LinearLayout.LayoutParams(-1, dp(58)));
         setContentView(root);
