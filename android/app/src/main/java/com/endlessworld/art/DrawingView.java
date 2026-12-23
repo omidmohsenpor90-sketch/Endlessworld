@@ -163,10 +163,19 @@ public class DrawingView extends View {
                 out.writeInt(s.color); out.writeFloat(s.width);
                 RectF bounds = new RectF();
                 s.path.computeBounds(bounds, true);
-                // Store path as a sequence of sampled points using Path approximation.
-                float[] a = s.path.approximate(0.5f);
-                out.writeInt(a.length);
-                for (float v : a) out.writeFloat(v);
+                // Sample the path with PathMeasure (available on older Android versions too).
+                android.graphics.PathMeasure measure = new android.graphics.PathMeasure(s.path, false);
+                float length = measure.getLength();
+                int points = Math.max(1, Math.min(50000, (int)(length / 2f) + 1));
+                out.writeInt(points * 3);
+                float[] pos = new float[2];
+                for (int k = 0; k < points; k++) {
+                    float distance = points == 1 ? 0 : length * k / (points - 1f);
+                    measure.getPosTan(distance, pos, null);
+                    out.writeFloat(points == 1 ? 0 : k / (points - 1f));
+                    out.writeFloat(pos[0]);
+                    out.writeFloat(pos[1]);
+                }
             }
             changed = false;
         } catch (Exception ignored) { }
